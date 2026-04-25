@@ -1,1 +1,1075 @@
-Hi
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>蘇老師的實驗室</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body class="min-h-screen bg-[#FFF8E7]">
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState, useRef, useEffect } = React;
+
+      const CustomStyles = () => (
+        <style dangerouslySetInnerHTML={{ __html: `
+          .font-chalk { font-family: 'Hannotate TC', 'Chalkboard SE', 'Comic Sans MS', cursive; }
+          .animate-bounce-short { animation: bounceShort 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+          @keyframes bounceShort {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+          }
+          input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+          }
+          input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 36px;
+            width: 36px;
+            border-radius: 50%;
+            background: #F59E0B;
+            cursor: pointer;
+            margin-top: -14px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            border: 3px solid #FFF;
+          }
+          input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 10px;
+            cursor: pointer;
+            background: #E2E8F0;
+            border-radius: 5px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+          }
+          input[type=range]:focus {
+            outline: none;
+          }
+        ` }} />
+      );
+
+      const ImgWithFallback = ({ src, alt, fallbackEmoji, className, style }) => {
+        const [error, setError] = useState(false);
+        if (error) {
+          return (
+            <div className={`flex items-center justify-center bg-slate-200 rounded-xl ${className}`} style={style}>
+              <span className="text-6xl drop-shadow-md">{fallbackEmoji}</span>
+            </div>
+          );
+        }
+        return <img src={src} alt={alt} className={className} style={style} onError={() => setError(true)} />;
+      };
+
+      const CircuitIcon = ({ className }) => (
+        <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="20" width="80" height="60" rx="4" fill="#D97706" stroke="#B45309" strokeWidth="2" />
+          <rect x="10" y="75" width="80" height="5" fill="#92400E" />
+          <rect x="20" y="30" width="20" height="40" rx="2" fill="#3B82F6" stroke="#1E40AF" strokeWidth="2" />
+          <rect x="26" y="26" width="8" height="4" fill="#94A3B8" />
+          <text x="30" y="45" fill="white" fontSize="12" fontWeight="bold" textAnchor="middle">+</text>
+          <rect x="60" y="45" width="20" height="15" rx="2" fill="#334155" />
+          <circle cx="70" cy="35" r="12" fill="#FEF08A" opacity="0.8" className="animate-pulse" />
+          <path d="M65 35 C68 30, 72 30, 75 35" stroke="#D97706" strokeWidth="2" fill="none" />
+          <path d="M30 70 L30 85 L70 85 L70 60" fill="none" stroke="#EF4444" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M30 26 L30 10 L70 10 L70 23" fill="none" stroke="#10B981" strokeWidth="3" strokeLinejoin="round" />
+        </svg>
+      );
+
+      const LightShadowIcon = ({ className }) => (
+        <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg">
+          <polygon points="65,50 95,20 95,80" fill="#FEF08A" opacity="0.6" />
+          <path d="M70,50 L95,35 M75,50 L95,65 M65,50 L95,50" stroke="#FDE047" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+          <rect x="15" y="40" width="40" height="20" rx="4" fill="#1E293B" stroke="#475569" strokeWidth="2" />
+          <polygon points="55,40 65,30 65,70 55,60" fill="#334155" stroke="#475569" strokeWidth="2" strokeLinejoin="round" />
+          <rect x="30" y="36" width="10" height="4" rx="2" fill="#10B981" />
+          <line x1="20" y1="40" x2="20" y2="60" stroke="#475569" strokeWidth="2" />
+          <line x1="25" y1="40" x2="25" y2="60" stroke="#475569" strokeWidth="2" />
+        </svg>
+      );
+
+      const BeakerIcon = ({ className }) => (
+        <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="50" cy="85" rx="25" ry="5" fill="#E2E8F0" />
+          <path d="M30 20 L30 80 C30 85, 35 85, 50 85 C65 85, 70 85, 70 80 L70 20" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M32 50 L32 78 C32 82, 36 83, 50 83 C64 83, 68 82, 68 78 L68 50 Q60 55 50 50 Q40 45 32 50 Z" fill="#38BDF8" opacity="0.8" />
+          <line x1="30" y1="40" x2="38" y2="40" stroke="#94A3B8" strokeWidth="2" />
+          <line x1="30" y1="55" x2="35" y2="55" stroke="#94A3B8" strokeWidth="2" />
+          <line x1="30" y1="70" x2="38" y2="70" stroke="#94A3B8" strokeWidth="2" />
+          <ellipse cx="50" cy="20" rx="20" ry="4" fill="none" stroke="#94A3B8" strokeWidth="3" />
+          <path d="M28 20 Q25 20 28 17" stroke="#94A3B8" strokeWidth="3" fill="none" strokeLinecap="round" />
+        </svg>
+      );
+
+      const MicroscopeIcon = ({ className }) => (
+        <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg">
+          <path d="M25 85 L75 85 L70 75 L30 75 Z" fill="#475569" stroke="#1E293B" strokeWidth="2" />
+          <path d="M60 75 C 70 75, 75 45, 65 35 C 55 25, 45 35, 45 35" fill="none" stroke="#64748B" strokeWidth="12" strokeLinecap="round" />
+          <rect x="30" y="55" width="25" height="4" fill="#334155" rx="1" />
+          <line x1="45" y1="35" x2="35" y2="20" stroke="#94A3B8" strokeWidth="8" strokeLinecap="round" />
+          <circle cx="33" cy="18" r="4" fill="#1E293B" />
+          <polygon points="43,38 47,38 49,48 41,48" fill="#CBD5E1" stroke="#475569" strokeWidth="1" />
+          <rect x="43" y="48" width="4" height="2" fill="#38BDF8" />
+          <circle cx="68" cy="55" r="6" fill="#1E293B" />
+          <circle cx="68" cy="55" r="3" fill="#94A3B8" />
+        </svg>
+      );
+
+      const MagnetIcon = ({ className }) => (
+        <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg">
+          <path d="M 25 30 L 25 60 C 25 85, 75 85, 75 60 L 75 30 L 55 30 L 55 60 C 55 70, 45 70, 45 60 L 45 30 Z" fill="#EF4444" stroke="#B91C1C" strokeWidth="2" />
+          <path d="M 50 60 C 50 80, 75 80, 75 60 L 75 30 L 55 30 L 55 60 C 55 70, 45 70, 45 60 L 45 30 Z" fill="#3B82F6" />
+          <rect x="25" y="10" width="20" height="20" fill="#E5E7EB" stroke="#9CA3AF" strokeWidth="2" />
+          <rect x="55" y="10" width="20" height="20" fill="#E5E7EB" stroke="#9CA3AF" strokeWidth="2" />
+          <text x="35" y="25" fill="#4B5563" fontSize="14" fontWeight="bold" textAnchor="middle">N</text>
+          <text x="65" y="25" fill="#4B5563" fontSize="14" fontWeight="bold" textAnchor="middle">S</text>
+        </svg>
+      );
+
+      const TestTubesIcon = ({ className }) => (
+        <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg">
+          <rect x="15" y="45" width="70" height="8" fill="#92400E" rx="2" />
+          <rect x="22" y="15" width="12" height="65" rx="6" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="2" />
+          <path d="M22 55 L34 55 L34 74 A6 6 0 0 1 22 74 Z" fill="#EF4444" opacity="0.8" />
+          <ellipse cx="28" cy="55" rx="6" ry="2" fill="#FCA5A5" />
+          <rect x="44" y="15" width="12" height="65" rx="6" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="2" />
+          <path d="M44 45 L56 45 L56 74 A6 6 0 0 1 44 74 Z" fill="#10B981" opacity="0.8" />
+          <ellipse cx="50" cy="45" rx="6" ry="2" fill="#6EE7B7" />
+          <rect x="66" y="15" width="12" height="65" rx="6" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="2" />
+          <path d="M66 60 L78 60 L78 74 A6 6 0 0 1 66 74 Z" fill="#3B82F6" opacity="0.8" />
+          <ellipse cx="72" cy="60" rx="6" ry="2" fill="#93C5FD" />
+          <rect x="10" y="70" width="80" height="15" fill="#B45309" rx="3" stroke="#78350F" strokeWidth="1" />
+          <rect x="15" y="53" width="70" height="6" fill="#B45309" rx="1" />
+        </svg>
+      );
+
+      const LightningIcon = ({ className }) => (
+        <svg viewBox="0 0 24 24" className={className} fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M13 2L3 14H12L11 22L21 10H12L13 2Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
+        </svg>
+      );
+
+      const SunIcon = ({ className }) => (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="12" cy="12" r="5" strokeWidth="2" />
+          <path d="M12 1V3M12 21V23M4.22 4.22L5.64 5.64M18.36 18.36L19.78 19.78M1 12H3M21 12H23M4.22 19.78L5.64 18.36M18.36 5.64L19.78 4.22" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+
+      const FireEffect = () => (
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-50">
+          <svg viewBox="0 0 100 100" className="w-20 h-20 animate-bounce relative -top-4">
+            <path d="M50 10 Q65 40 75 60 Q85 80 50 95 Q15 80 25 60 Q35 40 50 10 Z" fill="#ef4444" opacity="0.9" />
+            <path d="M50 30 Q60 50 65 65 Q70 80 50 90 Q30 80 35 65 Q40 50 50 30 Z" fill="#f59e0b" opacity="0.9" />
+            <path d="M50 50 Q55 65 58 75 Q60 85 50 90 Q40 85 42 75 Q45 65 50 50 Z" fill="#fef08a" opacity="0.9" />
+          </svg>
+        </div>
+      );
+
+      const ToolBatteryIcon = ({ className, item }) => (
+        <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg" style={{ transform: `rotate(${item?.rotation || 0}deg)` }}>
+          <line x1="0" y1="50" x2="25" y2="50" stroke="#94A3B8" strokeWidth="6" />
+          <line x1="75" y1="50" x2="100" y2="50" stroke="#94A3B8" strokeWidth="6" />
+          <circle cx="0" cy="50" r="6" fill="#CBD5E1" stroke="#64748B" strokeWidth="2" />
+          <circle cx="100" cy="50" r="6" fill="#CBD5E1" stroke="#64748B" strokeWidth="2" />
+          <rect x="25" y="30" width="50" height="40" rx="4" fill="#1E293B" stroke="#475569" strokeWidth="2" />
+          <rect x="30" y="30" width="20" height="40" fill="#3B82F6" />
+          <rect x="25" y="30" width="10" height="40" fill="#0F172A" />
+          <rect x="75" y="42" width="6" height="16" rx="2" fill="#94A3B8" />
+          <text x="63" y="55" fill="white" fontSize="20" fontWeight="bold">+</text>
+          <text x="35" y="54" fill="white" fontSize="24" fontWeight="bold">-</text>
+        </svg>
+      );
+
+      const ToolBulbIcon = ({ className, item, isLit }) => (
+        <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg" style={{ transform: `rotate(${item?.rotation || 0}deg)` }}>
+          {isLit && (
+            <>
+              <circle cx="50" cy="35" r="30" fill="#FEF08A" opacity="0.5" className="animate-pulse" />
+              <path d="M50 0 L50 10 M25 10 L32 17 M75 10 L68 17 M15 35 L25 35 M85 35 L75 35" stroke="#FDE047" strokeWidth="4" strokeLinecap="round" className="animate-pulse" />
+            </>
+          )}
+          <line x1="0" y1="50" x2="40" y2="50" stroke="#94A3B8" strokeWidth="6" />
+          <line x1="60" y1="50" x2="100" y2="50" stroke="#94A3B8" strokeWidth="6" />
+          <circle cx="0" cy="50" r="6" fill="#CBD5E1" stroke="#64748B" strokeWidth="2" />
+          <circle cx="100" cy="50" r="6" fill="#CBD5E1" stroke="#64748B" strokeWidth="2" />
+          <rect x="40" y="42" width="20" height="16" rx="2" fill="#334155" stroke="#1E293B" strokeWidth="2" />
+          <circle cx="50" cy="35" r="16" fill={isLit ? "#FEF08A" : "#F1F5F9"} stroke={isLit ? "#FDE047" : "#CBD5E1"} strokeWidth="2" opacity={isLit ? 1 : 0.6} />
+          <path d="M46 42 L46 32 L50 25 L54 32 L54 42" stroke={isLit ? "#D97706" : "#94A3B8"} strokeWidth="2" fill="none" />
+        </svg>
+      );
+
+      const ToolSwitchIcon = ({ className, item }) => {
+        const isClosed = item?.closed || false;
+        return (
+          <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg" style={{ transform: `rotate(${item?.rotation || 0}deg)` }}>
+            <line x1="0" y1="50" x2="30" y2="50" stroke="#94A3B8" strokeWidth="6" />
+            <line x1="70" y1="50" x2="100" y2="50" stroke="#94A3B8" strokeWidth="6" />
+            <circle cx="0" cy="50" r="6" fill="#CBD5E1" stroke="#64748B" strokeWidth="2" />
+            <circle cx="100" cy="50" r="6" fill="#CBD5E1" stroke="#64748B" strokeWidth="2" />
+            <circle cx="30" cy="50" r="4" fill="#EF4444" />
+            <circle cx="70" cy="50" r="4" fill="#10B981" />
+            {isClosed ? (
+              <line x1="30" y1="50" x2="70" y2="50" stroke="#CBD5E1" strokeWidth="6" strokeLinecap="round" />
+            ) : (
+              <line x1="30" y1="50" x2="60" y2="25" stroke="#CBD5E1" strokeWidth="6" strokeLinecap="round" />
+            )}
+            <circle cx={isClosed ? 70 : 60} cy={isClosed ? 50 : 25} r="6" fill="#0F172A" />
+          </svg>
+        );
+      };
+
+      const ToolWireIcon = ({ className, item }) => (
+        <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg" style={{ transform: `rotate(${item?.rotation || 0}deg)` }}>
+          <line x1="0" y1="50" x2="100" y2="50" stroke="#EF4444" strokeWidth="8" strokeLinecap="round" />
+          <circle cx="0" cy="50" r="6" fill="#CBD5E1" stroke="#64748B" strokeWidth="2" />
+          <circle cx="100" cy="50" r="6" fill="#CBD5E1" stroke="#64748B" strokeWidth="2" />
+        </svg>
+      );
+
+      const ToolCornerWireIcon = ({ className, item }) => (
+        <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg" style={{ transform: `rotate(${item?.rotation || 0}deg)` }}>
+          <path d="M0 50 Q 50 50 50 100" fill="none" stroke="#EF4444" strokeWidth="8" strokeLinecap="round" />
+          <circle cx="0" cy="50" r="6" fill="#CBD5E1" stroke="#64748B" strokeWidth="2" />
+          <circle cx="50" cy="100" r="6" fill="#CBD5E1" stroke="#64748B" strokeWidth="2" />
+        </svg>
+      );
+
+      const WindowDecor = () => (
+        <div className="absolute top-[10%] left-[5%] w-28 md:w-40 h-40 md:h-56 bg-[#E0F2FE] border-8 border-white rounded-t-full shadow-lg overflow-hidden hidden md:block">
+          <div className="absolute top-6 left-6 w-12 h-12 bg-yellow-300 rounded-full animate-pulse opacity-80"></div>
+          <svg className="absolute top-16 left-8 w-24 h-12 text-white opacity-90" viewBox="0 0 100 50" fill="currentColor">
+            <path d="M20 50 Q10 50 10 40 Q10 30 25 30 Q30 10 50 10 Q70 10 75 30 Q90 30 90 40 Q90 50 80 50 Z" />
+          </svg>
+          <div className="absolute inset-0 border-t-0 border-b-0 border-l-[4px] border-r-[4px] border-white m-auto w-0 h-full"></div>
+          <div className="absolute inset-0 border-l-0 border-r-0 border-t-[4px] border-b-[4px] border-white m-auto h-0 w-full mt-[50%]"></div>
+        </div>
+      );
+
+      const iconComponents = {
+        wire: ToolWireIcon,
+        corner_wire: ToolCornerWireIcon,
+        battery: ToolBatteryIcon,
+        bulb: ToolBulbIcon,
+        switch: ToolSwitchIcon,
+      };
+
+      const getTerminalCoords = (item) => {
+        const cx = item.x + 40;
+        const cy = item.y + 40;
+        let t1, t2;
+        if (item.type === 'corner_wire') {
+          t1 = { x: -40, y: 0 };
+          t2 = { x: 0, y: 40 };
+        } else {
+          t1 = { x: -40, y: 0 };
+          t2 = { x: 40, y: 0 };
+        }
+        const rad = item.rotation * (Math.PI / 180);
+        const cos = Math.round(Math.cos(rad));
+        const sin = Math.round(Math.sin(rad));
+        return [
+          { x: cx + (t1.x * cos - t1.y * sin), y: cy + (t1.x * sin + t1.y * cos), itemId: item.id, tIndex: 0 },
+          { x: cx + (t2.x * cos - t2.y * sin), y: cy + (t2.x * sin + t2.y * cos), itemId: item.id, tIndex: 1 },
+        ];
+      };
+
+      const practiceQuestions = [
+        {
+          id: 1,
+          title: "燈泡怎麼不亮呢？",
+          description: "電路缺了一角！請從左側拖曳適當的零件來補齊缺口。",
+          hint: "提示：從左側拖曳一條「直線電線」到右側缺口處，並點擊它選擇「⟳旋轉」，把電路接成一個完整的方框！",
+          initialItems: [
+            { type: 'battery', x: 150, y: 50, rotation: 0 },
+            { type: 'wire', x: 110, y: 90, rotation: 90 },
+            { type: 'wire', x: 110, y: 170, rotation: 90 },
+            { type: 'bulb', x: 150, y: 210, rotation: 0 },
+            { type: 'wire', x: 190, y: 170, rotation: 90 },
+          ],
+        },
+        {
+          id: 2,
+          title: "危險的捷徑 (短路)",
+          description: "糟糕！畫布上發生了「短路」，電池快燒壞了！請修正這個錯誤的電路。",
+          hint: "提示：電流很聰明，會選擇最好走的路（捷徑）。請點擊中間那條錯誤的電線，並【刪除】它，讓電流乖乖走過下方的燈泡！",
+          initialItems: [
+            { type: 'battery', x: 150, y: 50, rotation: 0 },
+            { type: 'wire', x: 110, y: 90, rotation: 90 },
+            { type: 'wire', x: 110, y: 170, rotation: 90 },
+            { type: 'bulb', x: 150, y: 210, rotation: 0 },
+            { type: 'wire', x: 190, y: 170, rotation: 90 },
+            { type: 'wire', x: 190, y: 90, rotation: 90 },
+            { type: 'wire', x: 150, y: 130, rotation: 0, removable: true },
+          ],
+        },
+        {
+          id: 3,
+          title: "忘記了什麼？",
+          description: "電路看起來接得很完美，但是燈泡還是不亮，找找看是哪裡出了問題？",
+          hint: "提示：電路中有一個綠色和紅色的開關，試著點擊開關，按下「⚡切換」，把閘刀閉合電流才能通過喔！",
+          initialItems: [
+            { type: 'battery', x: 150, y: 50, rotation: 0 },
+            { type: 'switch', x: 110, y: 90, rotation: 90, closed: false },
+            { type: 'wire', x: 110, y: 170, rotation: 90 },
+            { type: 'bulb', x: 150, y: 210, rotation: 0 },
+            { type: 'wire', x: 190, y: 170, rotation: 90 },
+            { type: 'wire', x: 190, y: 90, rotation: 90 },
+          ],
+        },
+        {
+          id: 4,
+          title: "互相對抗的電池",
+          description: "我們裝了兩顆電池想讓燈泡更亮，結果燈泡卻完全不亮！為什麼呢？",
+          hint: "提示：兩顆電池的正極互相對抗了！請點選右邊那顆裝反的電池，使用「⟳旋轉」按鈕將它轉向，讓它們同心協力！",
+          initialItems: [
+            { type: 'battery', x: 150, y: 50, rotation: 0 },
+            { type: 'wire', x: 110, y: 90, rotation: 90 },
+            { type: 'wire', x: 110, y: 170, rotation: 90 },
+            { type: 'bulb', x: 150, y: 210, rotation: 0 },
+            { type: 'wire', x: 190, y: 170, rotation: 90 },
+            { type: 'battery', x: 190, y: 90, rotation: 270, rotatable: true },
+          ],
+        },
+      ];
+
+      const charactersDb = [
+        { id: 'pikachu', name: '比卡超', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png', emoji: '⚡' },
+        { id: 'chiikawa', name: 'Chiikawa', img: 'https://static.wikia.nocookie.net/chiikawa/images/2/2c/AdorableCutieChiikawa.png/revision/latest?cb=20240709065538', emoji: '🐹' },
+        { id: 'hangyodon', name: '醜魚', img: 'https://static.zerochan.net/Hangyodon.full.4489766.png', emoji: '🐟' },
+        { id: 'doraemon', name: '多啦A夢', img: 'https://upload.wikimedia.org/wikipedia/en/b/bd/Doraemon_character.png', emoji: '🐱' },
+      ];
+
+      function App() {
+        const [currentPage, setCurrentPage] = useState('cover');
+        const [canvasItems, setCanvasItems] = useState([]);
+        const canvasRef = useRef(null);
+        const [draggingItem, setDraggingItem] = useState(null);
+        const [selectedItemId, setSelectedItemId] = useState(null);
+        const [circuitState, setCircuitState] = useState({ shortCircuit: false, litBulbs: new Set(), fireItems: new Set() });
+        const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+        const [showHint, setShowHint] = useState(false);
+
+        const goToLab = () => setCurrentPage('lab');
+        const goToCircuit = () => { setCurrentPage('circuit'); setCanvasItems([]); setSelectedItemId(null); };
+        const goToCover = () => setCurrentPage('cover');
+        const goToPractice = () => { setCurrentPage('practice'); loadQuestion(0); };
+        const goToLightShadow = () => { setCurrentPage('light_shadow'); setSelectedItemId(null); };
+        const goToLightShadowGame = () => setCurrentPage('light_shadow_game');
+
+        const loadQuestion = (index) => {
+          setCurrentQuestionIndex(index);
+          const newItems = practiceQuestions[index].initialItems.map(item => ({
+            ...item,
+            id: Date.now() + Math.random(),
+            closed: item.closed ?? false,
+            fixedPos: item.fixedPos ?? true,
+            removable: item.removable ?? false,
+            rotatable: item.rotatable ?? false,
+          }));
+          setCanvasItems(newItems);
+          setShowHint(false);
+          setSelectedItemId(null);
+          setCircuitState({ shortCircuit: false, litBulbs: new Set(), fireItems: new Set() });
+        };
+
+        const loadRandomQuestion = () => {
+          let nextIdx;
+          do {
+            nextIdx = Math.floor(Math.random() * practiceQuestions.length);
+          } while (nextIdx === currentQuestionIndex && practiceQuestions.length > 1);
+          loadQuestion(nextIdx);
+        };
+
+        const resetCurrentQuestion = () => { loadQuestion(currentQuestionIndex); };
+        const isPracticeSolved = currentPage === 'practice' && circuitState.litBulbs.size > 0 && !circuitState.shortCircuit;
+
+        useEffect(() => {
+          if (canvasItems.length === 0) {
+            setCircuitState({ shortCircuit: false, litBulbs: new Set(), fireItems: new Set() });
+            return;
+          }
+
+          let allTerminals = [];
+          canvasItems.forEach(item => { allTerminals.push(...getTerminalCoords(item)); });
+
+          let nodes = [];
+          allTerminals.forEach(t => {
+            let foundNode = nodes.find(n => n.some(nt => Math.hypot(nt.x - t.x, nt.y - t.y) < 15));
+            if (foundNode) foundNode.push(t);
+            else nodes.push([t]);
+          });
+
+          let shortCircuitFound = false;
+          let litBulbs = new Set();
+          let fireItems = new Set();
+
+          canvasItems.filter(i => i.type === 'battery').forEach(battery => {
+            const t1NodeIdx = nodes.findIndex(n => n.some(t => t.itemId === battery.id && t.tIndex === 1));
+            const t0NodeIdx = nodes.findIndex(n => n.some(t => t.itemId === battery.id && t.tIndex === 0));
+            if (t0NodeIdx === -1 || t1NodeIdx === -1) return;
+
+            const dfs = (currentNodeIdx, currentPath, visitedItems, currentVoltage, currentResistance) => {
+              if (currentNodeIdx === t0NodeIdx) {
+                if (Math.abs(currentVoltage) > 0) {
+                  if (currentResistance === 0) {
+                    shortCircuitFound = true;
+                    fireItems.add(battery.id);
+                    currentPath.forEach(i => fireItems.add(i.id));
+                  } else {
+                    currentPath.filter(i => i.type === 'bulb').forEach(b => litBulbs.add(b.id));
+                  }
+                }
+                return;
+              }
+
+              const connectedTerminals = nodes[currentNodeIdx];
+              for (let t of connectedTerminals) {
+                if (t.itemId === battery.id) continue;
+                if (!visitedItems.has(t.itemId)) {
+                  const item = canvasItems.find(i => i.id === t.itemId);
+                  if (!item) continue;
+                  if (item.type === 'switch' && !item.closed) continue;
+
+                  const entryIndex = t.tIndex;
+                  const exitIndex = entryIndex === 0 ? 1 : 0;
+                  const nextNodeIdx = nodes.findIndex(n => n.some(nt => nt.itemId === item.id && nt.tIndex === exitIndex));
+                  if (nextNodeIdx !== -1) {
+                    let newVoltage = currentVoltage;
+                    let newResistance = currentResistance;
+                    if (item.type === 'battery') {
+                      if (entryIndex === 0 && exitIndex === 1) newVoltage += 1;
+                      else if (entryIndex === 1 && exitIndex === 0) newVoltage -= 1;
+                    } else if (item.type === 'bulb') {
+                      newResistance += 1;
+                    }
+                    visitedItems.add(item.id);
+                    currentPath.push(item);
+                    dfs(nextNodeIdx, currentPath, visitedItems, newVoltage, newResistance);
+                    visitedItems.delete(item.id);
+                    currentPath.pop();
+                  }
+                }
+              }
+            };
+
+            dfs(t1NodeIdx, [], new Set(), 1, 0);
+          });
+
+          if (shortCircuitFound) litBulbs.clear();
+          setCircuitState({ shortCircuit: shortCircuitFound, litBulbs, fireItems });
+        }, [canvasItems]);
+
+        const handleDragStartFromSidebar = (e, type) => {
+          e.dataTransfer.setData('componentType', type);
+          e.dataTransfer.effectAllowed = 'copy';
+        };
+
+        const handleDropOnCanvas = (e) => {
+          e.preventDefault();
+          const type = e.dataTransfer.getData('componentType');
+          if (type && canvasRef.current) {
+            const rect = canvasRef.current.getBoundingClientRect();
+            const x = e.clientX - rect.left - 40;
+            const y = e.clientY - rect.top - 40;
+            setCanvasItems(prev => [...prev, { id: Date.now(), type, x, y, rotation: 0, closed: false, fixedPos: false, removable: true, rotatable: true }]);
+            setSelectedItemId(null);
+          }
+        };
+
+        const handleAddClick = (type) => {
+          if (canvasRef.current) {
+            const rect = canvasRef.current.getBoundingClientRect();
+            const x = (rect.width / 2) - 40 + (Math.random() * 40 - 20);
+            const y = (rect.height / 2) - 40 + (Math.random() * 40 - 20);
+            setCanvasItems(prev => [...prev, { id: Date.now(), type, x, y, rotation: 0, closed: false, fixedPos: false, removable: true, rotatable: true }]);
+            setSelectedItemId(null);
+          }
+        };
+
+        const handleItemMouseDown = (e, item) => {
+          e.stopPropagation();
+          setSelectedItemId(item.id);
+          if (!item.fixedPos) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const offsetX = e.clientX - rect.left;
+            const offsetY = e.clientY - rect.top;
+            setDraggingItem({ id: item.id, offsetX, offsetY });
+          }
+        };
+
+        const handleCanvasMouseMove = (e) => {
+          if (!draggingItem || !canvasRef.current) return;
+          const rect = canvasRef.current.getBoundingClientRect();
+          let rawX = e.clientX - rect.left - draggingItem.offsetX;
+          let rawY = e.clientY - rect.top - draggingItem.offsetY;
+
+          let snapX = rawX;
+          let snapY = rawY;
+          let isSnapped = false;
+          const dragItemFull = canvasItems.find(i => i.id === draggingItem.id);
+          if (!dragItemFull) return;
+          const dragTerms = getTerminalCoords({ ...dragItemFull, x: rawX, y: rawY });
+
+          canvasItems.forEach(otherItem => {
+            if (otherItem.id === draggingItem.id) return;
+            const otherTerms = getTerminalCoords(otherItem);
+            dragTerms.forEach(dt => {
+              otherTerms.forEach(ot => {
+                if (!isSnapped) {
+                  const dist = Math.hypot(dt.x - ot.x, dt.y - ot.y);
+                  if (dist < 25) {
+                    snapX += (ot.x - dt.x);
+                    snapY += (ot.y - dt.y);
+                    isSnapped = true;
+                  }
+                }
+              });
+            });
+          });
+          setCanvasItems(prev => prev.map(item => item.id === draggingItem.id ? { ...item, x: snapX, y: snapY } : item));
+        };
+
+        const handleCanvasMouseUp = () => setDraggingItem(null);
+        const handleItemTouchStart = (e, item) => {
+          e.stopPropagation();
+          setSelectedItemId(item.id);
+          if (!item.fixedPos) {
+            const touch = e.touches[0];
+            const rect = e.currentTarget.getBoundingClientRect();
+            setDraggingItem({ id: item.id, offsetX: touch.clientX - rect.left, offsetY: touch.clientY - rect.top });
+          }
+        };
+        const handleCanvasTouchMove = (e) => {
+          if (!draggingItem || !canvasRef.current) return;
+          e.preventDefault();
+          handleCanvasMouseMove({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY });
+        };
+        const handleRemoveItem = (id) => {
+          setCanvasItems(prev => prev.filter(item => item.id !== id));
+          setSelectedItemId(null);
+        };
+        const handleRotateItem = (id) => {
+          setCanvasItems(prev => prev.map(item => item.id === id ? { ...item, rotation: (item.rotation + 90) % 360 } : item));
+        };
+        const handleToggleSwitch = (id) => {
+          setCanvasItems(prev => prev.map(item => item.id === id ? { ...item, closed: !item.closed } : item));
+        };
+
+        const isEditorMode = currentPage === 'circuit' || currentPage === 'practice';
+        const currentQ = practiceQuestions[currentQuestionIndex];
+
+        return (
+          <div className="min-h-screen text-slate-800 bg-[#FFF8E7] select-none" style={{ fontFamily: '"PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif' }}>
+            <CustomStyles />
+
+            {currentPage === 'cover' && (
+              <div className="flex flex-col items-center justify-start min-h-screen relative overflow-hidden bg-[#FFFBEB]">
+                <div className="absolute inset-0 z-0 flex flex-col pointer-events-none">
+                  <div className="h-[75%] w-full bg-[#FFFBEB]"></div>
+                  <div className="h-[25%] w-full bg-[#E5E7EB] border-t-4 border-[#CBD5E1] relative">
+                    <div className="absolute inset-0 opacity-20 bg-[linear-gradient(90deg,#94A3B8_1px,transparent_1px)] bg-[size:100px_100px]"></div>
+                  </div>
+                </div>
+                <WindowDecor />
+                <div className="z-10 mt-12 md:mt-24 w-[90%] md:w-[65%] lg:w-[55%] max-w-2xl bg-white/40 backdrop-blur-md border-[6px] border-white rounded-3xl shadow-xl p-8 md:p-14 relative flex flex-col items-center text-center self-start ml-[5%] md:ml-[8%] lg:ml-[10%]">
+                  <h1 className="text-4xl md:text-5xl lg:text-6xl whitespace-nowrap font-black mb-6 tracking-wider relative z-10 text-transparent bg-clip-text bg-gradient-to-r from-teal-600 to-cyan-600 drop-shadow-sm">
+                    蘇老師的實驗室
+                  </h1>
+                  <div className="text-lg md:text-2xl text-slate-700 mb-8 md:mb-12 leading-relaxed font-bold relative z-10 drop-shadow-sm">
+                    <div className="mb-2">歡迎來到奇妙的科學世界！</div>
+                    <div>準備好一起動手探索神奇的實驗了嗎？</div>
+                  </div>
+                  <button onClick={goToLab} className="group relative inline-flex items-center justify-center px-10 py-4 md:px-12 md:py-5 font-bold text-white transition-all duration-300 bg-[#F59E0B] rounded-full hover:bg-[#D97706] shadow-[0_8px_0_#B45309] hover:shadow-[0_2px_0_#B45309] hover:translate-y-[6px] active:shadow-none active:translate-y-[8px] z-10 text-xl md:text-2xl tracking-wider">
+                    <span>進入實驗室</span>
+                    <svg className="w-6 h-6 md:w-8 md:h-8 ml-3 transform group-hover:translate-x-2 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                  </button>
+                </div>
+                <div className="absolute bottom-[11vh] right-[-2%] sm:right-[2%] md:right-[5%] lg:right-[8%] h-[55vh] sm:h-[60vh] md:h-[65vh] lg:h-[75vh] z-20 drop-shadow-[0_15px_15px_rgba(0,0,0,0.3)] pointer-events-none flex justify-end">
+                  <img src="44a97568-bcf4-4954-9cd6-b24c7f64d514.jpeg" onError={(e) => { e.target.onerror = null; e.target.src = "https://lh3.googleusercontent.com/d/1Gcf6M5Z1yQDCvPWSKrtIIC2FjJMkHZ9S"; }} className="w-auto h-full max-w-none object-contain object-bottom drop-shadow-xl" alt="蘇老師" />
+                </div>
+                <div className="absolute bottom-0 w-full h-[15vh] bg-[#D97706] border-t-[8px] border-[#F59E0B] shadow-[0_-10px_20px_rgba(0,0,0,0.15)] z-30 flex items-end justify-center px-4 md:px-20 lg:px-40 gap-6 md:gap-16 lg:gap-24 pb-4">
+                  <div className="w-16 md:w-24 h-16 md:h-24 z-40 drop-shadow-xl opacity-90 transform -translate-y-2"><CircuitIcon className="w-full h-full" /></div>
+                  <div className="w-20 md:w-28 h-20 md:h-28 z-40 drop-shadow-xl opacity-95 transform translate-y-2"><TestTubesIcon className="w-full h-full" /></div>
+                  <div className="w-20 md:w-28 h-20 md:h-28 z-40 drop-shadow-xl opacity-90"><MicroscopeIcon className="w-full h-full" /></div>
+                  <div className="w-16 md:w-20 h-16 md:h-20 z-40 drop-shadow-xl opacity-95 transform -translate-y-1 rotate-12 hidden md:block"><MagnetIcon className="w-full h-full" /></div>
+                </div>
+              </div>
+            )}
+
+            {currentPage === 'lab' && (
+              <div className="min-h-screen flex flex-col relative bg-[#FFFBEB]">
+                <header className="bg-white shadow-md p-4 flex justify-between items-center border-b-4 border-teal-500 z-20">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-teal-100 rounded-full flex items-center justify-center text-teal-600"><MicroscopeIcon className="w-6 h-6" /></div>
+                    <h2 className="text-2xl font-bold text-teal-700">蘇老師的實驗室</h2>
+                  </div>
+                  <button onClick={goToCover} className="text-slate-500 hover:text-red-500 transition-colors px-4 py-2 rounded-full hover:bg-red-50 font-bold border border-transparent hover:border-red-200">返回主頁</button>
+                </header>
+                <main className="flex-1 flex flex-col items-center justify-center p-8">
+                  <div className="w-full max-w-5xl">
+                    <div className="text-center mb-16">
+                      <h3 className="text-3xl md:text-4xl font-bold text-slate-800 mb-4 bg-white/70 inline-block px-8 py-3 rounded-full shadow-sm border border-slate-200">請選擇今天要進行的實驗</h3>
+                      <p className="text-slate-600 text-lg md:text-xl font-medium mt-2">點擊實驗桌上的發光儀器來開始！</p>
+                    </div>
+                    <div className="relative mt-20">
+                      <div className="absolute bottom-0 w-full h-16 bg-[#B45309] rounded-t-xl shadow-inner border-t-8 border-[#D97706] z-0"></div>
+                      <div className="relative z-10 flex flex-wrap justify-around items-end pb-10 px-4 md:px-10 gap-8">
+                        <div onClick={goToCircuit} className="flex flex-col items-center group cursor-pointer z-20 max-w-[220px]">
+                          <div className="w-32 md:w-44 h-32 md:h-44 mb-6 transition-transform duration-300 group-hover:-translate-y-2 group-hover:scale-105 relative">
+                            <div className="absolute inset-0 bg-yellow-400 blur-3xl opacity-20 group-hover:opacity-40 transition-opacity rounded-full"></div>
+                            <CircuitIcon className="w-full h-full drop-shadow-2xl" />
+                          </div>
+                          <span className="bg-white px-6 py-3 rounded-full shadow-lg text-lg font-bold text-amber-600 border-2 border-amber-300 group-hover:bg-amber-50 group-hover:border-amber-400 transition-all flex items-center gap-2">
+                            <LightningIcon className="w-5 h-5" /> 電路實驗
+                          </span>
+                        </div>
+
+                        <div onClick={goToLightShadow} className="flex flex-col items-center group cursor-pointer z-20 max-w-[220px]">
+                          <div className="w-32 md:w-44 h-32 md:h-44 mb-6 transition-transform duration-300 group-hover:-translate-y-2 group-hover:scale-105 relative">
+                            <div className="absolute inset-0 bg-yellow-300 blur-3xl opacity-25 group-hover:opacity-50 transition-opacity rounded-full"></div>
+                            <LightShadowIcon className="w-full h-full drop-shadow-2xl" />
+                          </div>
+                          <span className="bg-white px-6 py-3 rounded-full shadow-lg text-lg font-bold text-yellow-600 border-2 border-yellow-300 group-hover:bg-yellow-50 group-hover:border-yellow-400 transition-all flex items-center gap-2">
+                            <SunIcon className="w-5 h-5" /> 光與影實驗
+                          </span>
+                        </div>
+
+                      </div>
+                    </div>
+                  </div>
+                </main>
+              </div>
+            )}
+
+            {isEditorMode && (
+              <div className={`min-h-screen flex flex-col relative overflow-hidden ${currentPage === 'practice' ? 'bg-[#FFFBEB]' : 'bg-[#121826]'}`} onClick={() => setSelectedItemId(null)}>
+                {isPracticeSolved && (
+                  <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-[100] backdrop-blur-sm">
+                    <div className="bg-[#FFF8E7] p-8 md:p-12 rounded-3xl flex flex-col items-center text-center transform animate-bounce-short shadow-[0_0_50px_rgba(251,191,36,0.6)] border-[10px] border-amber-400">
+                      <div className="text-6xl mb-4 drop-shadow-md">🎉</div>
+                      <h2 className="text-4xl md:text-5xl font-black text-amber-600 mb-4 font-chalk">太棒了！電路修復成功！</h2>
+                      <p className="text-slate-600 text-xl font-bold mb-8">燈泡順利發光了，你真是一位出色的小小科學家！</p>
+                      <div className="flex flex-wrap justify-center gap-4">
+                        <button onClick={loadRandomQuestion} className="bg-amber-500 hover:bg-amber-400 text-white px-8 py-4 rounded-xl font-bold text-xl md:text-2xl shadow-[0_6px_0_#B45309] active:shadow-none active:translate-y-[6px] transition-all">
+                          挑戰下一題 ➔
+                        </button>
+                        <button onClick={goToCircuit} className="bg-slate-300 hover:bg-slate-200 text-slate-700 px-6 py-4 rounded-xl font-bold text-xl shadow-[0_6px_0_#94A3B8] active:shadow-none active:translate-y-[6px] transition-all">
+                          自由探索
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {circuitState.shortCircuit && (
+                  <div className="absolute top-24 left-0 w-full bg-red-600 text-white font-bold text-xl py-3 text-center z-[80] shadow-2xl animate-pulse">
+                    ⚠️ 短路警告！電池過熱起火，請盡快斷開或移除錯誤的電線！
+                  </div>
+                )}
+
+                {currentPage === 'circuit' ? (
+                  <header className="bg-[#1E293B] shadow-lg p-4 flex justify-between items-center border-b border-[#334155] z-20 relative">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-amber-500/20 rounded-full flex items-center justify-center text-amber-400"><LightningIcon className="w-6 h-6" /></div>
+                      <h2 className="text-2xl font-bold text-slate-100 tracking-wide font-chalk">電路探究實驗桌</h2>
+                    </div>
+                    <button onClick={goToLab} className="bg-[#334155] text-slate-200 hover:text-white px-5 py-2 rounded-lg hover:bg-[#475569] font-bold border border-[#475569]">返回實驗室</button>
+                  </header>
+                ) : (
+                  <header className="bg-[#1A251C] shadow-xl p-4 flex flex-col md:flex-row justify-between items-center border-b-4 border-[#4A3219] z-20 relative gap-4">
+                    <div className="flex items-center gap-3 w-full md:w-auto justify-center md:justify-start">
+                      <span className="text-3xl drop-shadow-md">📝</span>
+                      <h2 className="text-2xl md:text-3xl font-bold text-white tracking-wide font-chalk border-b-2 border-white/20 pb-1">
+                        題號 {currentQ?.id}: {currentQ?.title}
+                      </h2>
+                    </div>
+                    <div className="flex-1 px-4 text-white/90 text-sm md:text-lg font-chalk text-center md:text-left">
+                      {currentQ?.description}
+                    </div>
+                    <div className="flex items-center gap-2 w-full md:w-auto justify-center">
+                      <button onClick={resetCurrentQuestion} className="bg-slate-600/80 hover:bg-slate-500 text-white px-4 py-2 rounded-lg font-bold border border-slate-400 text-sm">
+                        🔄 重置
+                      </button>
+                      <button onClick={() => setShowHint(!showHint)} className="bg-amber-600/90 hover:bg-amber-500 text-white px-4 py-2 rounded-lg font-bold border border-amber-400 shadow-sm relative">
+                        {showHint ? '隱藏提示' : '💡 提示'}
+                        {!showHint && <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-ping"></span>}
+                      </button>
+                      <button onClick={loadRandomQuestion} className="bg-teal-600/90 hover:bg-teal-500 text-white px-4 py-2 rounded-lg font-bold border border-teal-400 shadow-sm">
+                        ⏭️ 下一題
+                      </button>
+                      <button onClick={goToCircuit} className="bg-[#4A3219] text-amber-100 hover:text-white px-4 py-2 rounded-lg font-bold border border-[#654321]">
+                        退出
+                      </button>
+                    </div>
+                  </header>
+                )}
+
+                <main className={`flex-1 flex relative z-10 h-full ${currentPage === 'practice' ? 'p-2 md:p-6 bg-[url("https://www.transparenttextures.com/patterns/cubes.png")]' : ''}`}>
+                  {showHint && currentPage === 'practice' && (
+                    <div className="absolute top-28 right-8 w-80 bg-[#1A251C]/95 border-2 border-white/30 p-6 rounded-lg shadow-[0_10px_30px_rgba(0,0,0,0.5)] z-[60] transform rotate-1">
+                      <h4 className="text-amber-300 font-bold mb-3 font-chalk text-2xl border-b border-amber-300/30 pb-2">💡 老師的提示：</h4>
+                      <p className="text-white/95 font-chalk text-lg leading-relaxed">{currentQ?.hint}</p>
+                      <button onClick={() => setShowHint(false)} className="mt-4 text-sm text-white/60 hover:text-white underline font-chalk w-full text-right">我知道了 ➔</button>
+                    </div>
+                  )}
+                  <div className={`flex flex-1 w-full h-full ${currentPage === 'practice' ? 'border-[12px] md:border-[16px] border-[#654321] rounded-sm shadow-2xl overflow-hidden relative' : ''}`}>
+                    <aside className={`w-28 md:w-36 flex flex-col items-center py-6 gap-6 shadow-2xl z-20 overflow-y-auto ${currentPage === 'practice' ? 'bg-[#1E2B21] border-r-4 border-[#162118]' : 'bg-[#1E293B] border-r border-[#334155]'}`}>
+                      <div className="text-white/50 text-sm font-bold mb-2 tracking-widest text-center px-2 font-chalk">拖曳器材</div>
+                      {['wire', 'corner_wire', 'battery', 'bulb', 'switch'].map((type, idx) => {
+                        const Icon = iconComponents[type];
+                        const labels = { wire: '直線電線', corner_wire: '轉角電線', battery: '電池', bulb: '燈泡', switch: '開關' };
+                        return (
+                          <div key={idx} draggable="true" onDragStart={(e) => handleDragStartFromSidebar(e, type)} onClick={() => handleAddClick(type)} className="flex flex-col items-center group w-full px-2 cursor-pointer touch-action-none">
+                            <div className={`w-16 h-16 md:w-20 md:h-20 rounded-xl p-3 border transition-all ${currentPage === 'practice' ? 'bg-[#162118] border-white/10 group-hover:border-amber-400' : 'bg-[#0F172A] border-[#334155] group-hover:border-amber-400'}`}>
+                              <Icon className="w-full h-full" />
+                            </div>
+                            <span className="mt-2 text-white/70 text-sm font-medium group-hover:text-amber-400 font-chalk">{labels[type]}</span>
+                          </div>
+                        );
+                      })}
+                    </aside>
+                    <div
+                      className={`flex-1 relative overflow-hidden ${currentPage === 'practice' ? "bg-[#2A3B2C] shadow-[inset_0_0_50px_rgba(0,0,0,0.4)] bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" : "bg-[#121826]"}`}
+                      ref={canvasRef}
+                      onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }}
+                      onDrop={handleDropOnCanvas}
+                      onMouseMove={handleCanvasMouseMove}
+                      onMouseUp={handleCanvasMouseUp}
+                      onMouseLeave={handleCanvasMouseUp}
+                      onTouchMove={handleCanvasTouchMove}
+                      onTouchEnd={handleCanvasMouseUp}
+                    >
+                      {currentPage === 'circuit' && <div className="absolute inset-0 bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:40px_40px] opacity-30 z-0 pointer-events-none"></div>}
+                      {currentPage === 'practice' && (
+                        <div className="absolute bottom-4 right-8 flex gap-4 opacity-70 pointer-events-none z-0">
+                          <div className="w-16 h-6 bg-[#D4D4D8] rounded-sm shadow-md rotate-[-5deg]"></div>
+                          <div className="w-12 h-4 bg-white rounded-full shadow-sm rotate-[15deg]"></div>
+                          <div className="w-8 h-4 bg-yellow-200 rounded-full shadow-sm rotate-[-10deg]"></div>
+                        </div>
+                      )}
+                      {canvasItems.length === 0 && currentPage === 'circuit' && (
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 opacity-60">
+                          <div className="text-center">
+                            <h3 className="text-2xl font-bold text-amber-400 mb-2">請將接點 (灰點) 互相靠近來接駁</h3>
+                            <p className="text-slate-300 mb-1">支援拖曳磁吸，點擊儀器可進行「旋轉」或「打開/閉合」開關。</p>
+                            <p className="text-red-400 font-bold mt-4 text-sm bg-red-900/30 inline-block px-4 py-2 rounded-full border border-red-500/50">
+                              💡 物理細節提示：請注意電池的正負極方向！如果電池反向串聯，電壓會互相抵消哦！
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                      {canvasItems.map(item => {
+                        const IconComponent = iconComponents[item.type];
+                        if (!IconComponent) return null;
+                        const isSelected = selectedItemId === item.id;
+                        const isOnFire = circuitState.fireItems.has(item.id);
+                        const isLit = circuitState.litBulbs.has(item.id);
+                        const hasActions = item.rotatable !== false || item.type === 'switch' || item.removable !== false;
+                        return (
+                          <div
+                            key={item.id}
+                            className={`absolute w-20 h-20 cursor-pointer touch-none ${isSelected ? 'ring-2 ring-amber-400 rounded-lg bg-amber-400/20' : ''}`}
+                            style={{ left: item.x, top: item.y, zIndex: draggingItem?.id === item.id ? 50 : (isSelected ? 40 : 10) }}
+                            onMouseDown={(e) => handleItemMouseDown(e, item)}
+                            onTouchStart={(e) => handleItemTouchStart(e, item)}
+                          >
+                            {isOnFire && <FireEffect />}
+                            {isSelected && hasActions && (
+                              <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-white rounded-lg shadow-xl border border-slate-200 flex items-center p-1 gap-1 z-50">
+                                {item.rotatable !== false && (
+                                  <button onClick={(e) => { e.stopPropagation(); handleRotateItem(item.id); }} className="p-2 hover:bg-slate-100 rounded text-slate-700 font-bold flex flex-col items-center justify-center text-xs w-12" title="旋轉 90度">
+                                    ⟳<span className="scale-75">旋轉</span>
+                                  </button>
+                                )}
+                                {item.type === 'switch' && (
+                                  <button onClick={(e) => { e.stopPropagation(); handleToggleSwitch(item.id); }} className="p-2 hover:bg-slate-100 rounded text-amber-600 font-bold flex flex-col items-center justify-center text-xs w-12" title="切換開關">
+                                    ⚡<span className="scale-75">切換</span>
+                                  </button>
+                                )}
+                                {item.removable !== false && (
+                                  <button onClick={(e) => { e.stopPropagation(); handleRemoveItem(item.id); }} className="p-2 hover:bg-red-50 text-red-500 rounded font-bold flex flex-col items-center justify-center text-xs w-12" title="刪除">
+                                    ✕<span className="scale-75">刪除</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                            <IconComponent className="w-full h-full pointer-events-none drop-shadow-md" item={item} isLit={isLit} />
+                          </div>
+                        );
+                      })}
+                      {currentPage === 'circuit' && (
+                        <button
+                          onClick={goToPractice}
+                          className="absolute bottom-6 right-6 md:bottom-10 md:right-10 bg-teal-600 hover:bg-teal-500 text-white px-6 py-3 md:px-8 md:py-4 rounded-xl shadow-[0_6px_0_#0F766E] hover:shadow-[0_2px_0_#0F766E] hover:translate-y-[4px] active:shadow-none active:translate-y-[6px] font-bold text-lg md:text-xl z-50 transition-all flex items-center gap-2 border-2 border-teal-400 group font-chalk"
+                        >
+                          📝 進入練習室
+                          <span className="group-hover:translate-x-2 transition-transform inline-block">➔</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </main>
+              </div>
+            )}
+
+            {currentPage === 'light_shadow' && <LightShadowLabP1 onBack={goToLab} onPlayGame={goToLightShadowGame} />}
+            {currentPage === 'light_shadow_game' && <LightShadowGame onBack={goToLightShadow} />}
+          </div>
+        );
+      }
+
+      function LightShadowLabP1({ onBack, onPlayGame }) {
+        const [flashlightX, setFlashlightX] = useState(50);
+        const [isLightOn, setIsLightOn] = useState(false);
+        const objX = 200;
+        const wallX = 350;
+        const objTop = 80;
+        const objBottom = 120;
+        const objFrontX = objX - 10;
+        const lightY = 100;
+        let shadowTop = 100;
+        let shadowBottom = 100;
+        let scaleRatio = 1;
+
+        if (isLightOn) {
+          const distToObjFront = objFrontX - flashlightX;
+          const distToWall = wallX - flashlightX;
+          scaleRatio = distToWall / distToObjFront;
+          const slopeTop = (objTop - lightY) / distToObjFront;
+          shadowTop = lightY + slopeTop * distToWall;
+          const slopeBottom = (objBottom - lightY) / distToObjFront;
+          shadowBottom = lightY + slopeBottom * distToWall;
+        }
+
+        return (
+          <div className="min-h-screen flex flex-col bg-white relative overflow-hidden select-none">
+            <header className="bg-white shadow-md p-4 flex justify-between items-center border-b-4 border-yellow-400 z-20 relative">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center text-yellow-500">
+                  <SunIcon className="w-6 h-6" />
+                </div>
+                <h2 className="text-xl md:text-2xl font-bold text-slate-800 tracking-wide font-chalk">光與影探究實驗桌</h2>
+              </div>
+              <button onClick={onBack} className="bg-slate-100 text-slate-600 hover:text-slate-800 px-5 py-2 rounded-lg hover:bg-slate-200 font-bold border border-slate-300 transition-colors">返回實驗室</button>
+            </header>
+
+            <main className="flex-1 flex flex-col relative z-10 h-full">
+              <div className="bg-slate-50 border-b border-slate-200 p-4 md:p-6 flex flex-col md:flex-row items-center justify-center gap-6 md:gap-12 shadow-sm z-20">
+                <button
+                  onClick={() => setIsLightOn(!isLightOn)}
+                  className={`px-8 py-4 rounded-full font-bold text-xl transition-all shadow-md flex items-center gap-3 border-2 w-64 justify-center ${
+                    isLightOn
+                      ? 'bg-amber-100 text-amber-700 border-amber-400 hover:bg-amber-200'
+                      : 'bg-slate-800 text-white border-slate-900 hover:bg-slate-700'
+                  }`}
+                >
+                  {isLightOn ? '💡 關閉手電筒' : '🔦 開啟手電筒'}
+                </button>
+
+                <div className="flex flex-col items-center w-full max-w-md bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                  <label className="text-slate-600 font-bold mb-3 text-lg font-chalk">⟷ 拖拉移動杆來改變距離</label>
+                  <input
+                    type="range"
+                    min="10"
+                    max="160"
+                    value={flashlightX}
+                    onChange={(e) => setFlashlightX(Number(e.target.value))}
+                  />
+                  <div className="flex justify-between w-full text-slate-400 text-sm mt-2 font-bold px-2">
+                    <span>離遠一點</span>
+                    <span>靠近物體</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex-1 flex flex-col lg:flex-row bg-[#0B1120] relative">
+                <div className="flex-1 relative border-b-4 lg:border-b-0 lg:border-r-4 border-slate-700 flex flex-col items-center justify-center p-4 min-h-[40vh]">
+                  <div className="absolute top-4 left-4 bg-slate-800/80 text-white px-4 py-2 rounded-lg font-bold text-sm border border-slate-600">👀 側視觀察區</div>
+                  <svg viewBox="0 0 400 200" className="w-full max-w-2xl h-auto drop-shadow-2xl">
+                    <defs>
+                      <linearGradient id="lightBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.8" />
+                        <stop offset="100%" stopColor="#FEF08A" stopOpacity="0.2" />
+                      </linearGradient>
+                    </defs>
+                    <rect x="0" y="130" width="400" height="70" fill="#1E293B" />
+                    <line x1="0" y1="130" x2="400" y2="130" stroke="#334155" strokeWidth="4" />
+                    {isLightOn && (
+                      <>
+                        <polygon points={`${flashlightX + 15},100 ${wallX},0 ${wallX},200`} fill="url(#lightBeam)" />
+                        <polygon points={`${objFrontX},${objTop} ${wallX},${shadowTop} ${wallX},${shadowBottom} ${objFrontX},${objBottom}`} fill="#0B1120" />
+                      </>
+                    )}
+                    <rect x={wallX} y="0" width="20" height="130" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="2" />
+                    <text x={wallX + 10} y="150" fill="white" fontSize="12" textAnchor="middle" fontWeight="bold">牆</text>
+                    <rect x={objX - 10} y={objTop} width="20" height="50" fill="#92400E" stroke="#78350F" strokeWidth="2" />
+                    <text x={objX} y="150" fill="white" fontSize="12" textAnchor="middle" fontWeight="bold">木塊</text>
+                    <g transform={`translate(${flashlightX}, 100)`}>
+                      <rect x="-15" y="-10" width="30" height="20" rx="3" fill="#334155" />
+                      <polygon points="15,-10 25,-15 25,15 15,10" fill="#475569" />
+                      <rect x="-5" y="-12" width="10" height="3" fill={isLightOn ? "#10B981" : "#EF4444"} />
+                    </g>
+                  </svg>
+                </div>
+
+                <div className="flex-1 relative flex flex-col items-center justify-center p-8 bg-[#E2E8F0] shadow-[inset_10px_0_20px_rgba(0,0,0,0.1)]">
+                  <div className="absolute top-4 left-4 bg-white/90 text-slate-700 px-4 py-2 rounded-lg font-bold text-sm shadow-sm border border-slate-200">👀 牆壁投影區</div>
+                  <div className="relative w-64 h-64 md:w-80 md:h-80 bg-white border-4 border-slate-300 shadow-xl overflow-hidden flex items-center justify-center">
+                    {isLightOn ? (
+                      <>
+                        <div className="absolute w-[150%] h-[150%] bg-yellow-100 rounded-full blur-2xl opacity-80"></div>
+                        <div
+                          className="relative bg-slate-900 transition-all duration-75 origin-center"
+                          style={{
+                            width: '60px',
+                            height: '150px',
+                            transform: `scale(${scaleRatio})`,
+                            opacity: 0.95,
+                            filter: `blur(${scaleRatio * 1.5}px)`
+                          }}
+                        ></div>
+                      </>
+                    ) : (
+                      <div className="text-slate-400 font-bold text-xl">請先開啟手電筒</div>
+                    )}
+                  </div>
+
+                  <div className="mt-8 bg-white p-6 rounded-2xl shadow-md border border-slate-200 max-w-sm w-full">
+                    <h4 className="text-amber-600 font-bold text-xl mb-2 font-chalk">💡 小小科學家，你發現了嗎？</h4>
+                    <p className="text-slate-700 font-medium text-lg leading-relaxed">
+                      當手電筒越<span className="text-red-500 font-bold bg-red-50 px-2 py-1 rounded mx-1">靠近</span>物體，<br />牆壁上的影子就會變得越
+                      <span className="inline-block border-b-2 border-slate-400 w-12 ml-2 font-bold text-center text-blue-600">
+                        {isLightOn && scaleRatio > 2 ? '大' : ''}
+                      </span>！
+                    </p>
+                    <div className="mt-6 flex justify-end">
+                      <button
+                        onClick={onPlayGame}
+                        className="bg-purple-600 hover:bg-purple-500 text-white px-6 py-3 rounded-xl shadow-[0_6px_0_#7E22CE] hover:shadow-[0_2px_0_#7E22CE] hover:translate-y-[4px] active:shadow-none active:translate-y-[6px] font-bold text-lg transition-all flex items-center gap-2 border-2 border-purple-400 font-chalk"
+                      >
+                        🎮 玩個小遊戲 ➔
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </main>
+          </div>
+        );
+      }
+
+      function LightShadowGame({ onBack }) {
+        const [targetChar, setTargetChar] = useState(null);
+        const [options, setOptions] = useState([]);
+        const [hasWon, setHasWon] = useState(false);
+        const [showWrong, setShowWrong] = useState(false);
+
+        useEffect(() => {
+          generateNewQuestion();
+        }, []);
+
+        const generateNewQuestion = () => {
+          setHasWon(false);
+          setShowWrong(false);
+          const randomIdx = Math.floor(Math.random() * charactersDb.length);
+          const target = charactersDb[randomIdx];
+          setTargetChar(target);
+          const shuffled = [...charactersDb].sort(() => 0.5 - Math.random());
+          setOptions(shuffled);
+        };
+
+        const handleGuess = (charId) => {
+          if (charId === targetChar.id) {
+            setHasWon(true);
+            setShowWrong(false);
+          } else {
+            setShowWrong(true);
+            setTimeout(() => setShowWrong(false), 1500);
+          }
+        };
+
+        if (!targetChar) return null;
+
+        return (
+          <div className="min-h-screen flex flex-col bg-[#FFFBEB] relative overflow-hidden select-none">
+            {hasWon && (
+              <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center z-50 backdrop-blur-sm animate-bounce-short">
+                <div className="bg-white p-10 rounded-3xl flex flex-col items-center shadow-[0_0_50px_rgba(250,204,21,0.6)] border-8 border-yellow-400">
+                  <h2 className="text-4xl md:text-5xl font-black text-amber-600 mb-6 font-chalk text-center">答對了！<br />這是 {targetChar.name} 的影子！</h2>
+                  <ImgWithFallback src={targetChar.img} alt={targetChar.name} fallbackEmoji={targetChar.emoji} className="w-48 h-48 object-contain mb-8 animate-bounce" />
+                  <button onClick={generateNewQuestion} className="bg-green-500 hover:bg-green-400 text-white px-10 py-4 rounded-full font-bold text-2xl shadow-[0_6px_0_#166534] active:shadow-none active:translate-y-[6px] transition-all font-chalk">
+                    玩下一題 ➔
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {showWrong && (
+              <div className="absolute top-24 left-1/2 -translate-x-1/2 bg-red-500 text-white px-8 py-4 rounded-full font-bold text-xl z-50 shadow-lg animate-pulse font-chalk">
+                ❌ 哎呀，不對喔！再仔細看看影子的形狀！
+              </div>
+            )}
+
+            <header className="bg-purple-700 shadow-md p-4 flex justify-between items-center border-b-4 border-purple-500 z-20">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl drop-shadow-md">🎭</span>
+                <h2 className="text-xl md:text-2xl font-bold text-white tracking-wide font-chalk">光影小挑戰：猜猜我是誰</h2>
+              </div>
+              <button onClick={onBack} className="bg-purple-900 text-purple-200 hover:text-white px-5 py-2 rounded-lg font-bold border border-purple-800 transition-colors">退出遊戲</button>
+            </header>
+
+            <main className="flex-1 flex flex-col md:flex-row h-full">
+              <div className="flex-1 flex flex-col items-center justify-center bg-[#1E293B] relative border-b-4 md:border-b-0 md:border-r-4 border-slate-700 p-8 shadow-[inset_-10px_0_20px_rgba(0,0,0,0.3)]">
+                <div className="absolute top-6 left-6 bg-slate-800/80 text-amber-300 px-5 py-2 rounded-lg font-bold text-lg border border-slate-600 font-chalk shadow-md">
+                  題目：這是誰的影子呢？
+                </div>
+                <div className="absolute w-[80%] h-[80%] bg-yellow-100 rounded-full blur-[80px] opacity-20 pointer-events-none"></div>
+                <div className="relative z-10 p-8 bg-slate-800/50 rounded-full border-4 border-dashed border-slate-600">
+                  <ImgWithFallback
+                    src={targetChar.img}
+                    alt="神秘影子"
+                    fallbackEmoji={targetChar.emoji}
+                    className="w-48 h-48 md:w-64 md:h-64 object-contain drop-shadow-[0_0_10px_rgba(0,0,0,1)]"
+                    style={{ filter: 'brightness(0) drop-shadow(5px 5px 0px rgba(0,0,0,0.5))' }}
+                  />
+                </div>
+              </div>
+
+              <div className="flex-1 flex flex-col items-center justify-center bg-[#F8FAFC] p-8 relative">
+                <div className="w-full max-w-lg">
+                  <h3 className="text-2xl md:text-3xl font-bold text-slate-700 mb-8 text-center font-chalk border-b-2 border-slate-200 pb-4">
+                    請從下面找出產生這個影子的物體：
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4 md:gap-6">
+                    {options.map((char) => (
+                      <button
+                        key={char.id}
+                        onClick={() => handleGuess(char.id)}
+                        className="flex flex-col items-center justify-center bg-white p-6 rounded-2xl shadow-md border-2 border-slate-200 hover:border-amber-400 hover:bg-amber-50 hover:shadow-lg hover:-translate-y-1 transition-all group"
+                      >
+                        <ImgWithFallback
+                          src={char.img}
+                          alt={char.name}
+                          fallbackEmoji={char.emoji}
+                          className="w-24 h-24 md:w-32 md:h-32 object-contain mb-4 group-hover:scale-110 transition-transform"
+                        />
+                        <span className="font-bold text-lg text-slate-700 group-hover:text-amber-600 font-chalk">{char.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </main>
+          </div>
+        );
+      }
+
+      const rootElement = document.getElementById('root');
+      const root = ReactDOM.createRoot(rootElement);
+      root.render(<App />);
+    </script>
+  </body>
+</html>
